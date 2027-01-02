@@ -1,5 +1,12 @@
 import {useBilling, checkout, claimRecovery} from '../billing';
 import { useOffer } from '../analytics/funnel';
+import {
+  trackCheckoutClick,
+  trackPricingView,
+  trackSampleOpen,
+} from '../analytics/pricingMicroscope';
+import { PricingExitSurvey } from '../components/PricingExitSurvey';
+import '../components/pricingMicroscope.css';
 import React, { useMemo, useState } from 'react';
 import { Check, Copy, Download, ExternalLink, ShieldCheck } from 'lucide-react';
 import { sampleAccountsCsv, triggerCsvDownload } from '../engine/csvParser';
@@ -65,6 +72,9 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
       document.getElementById('csv-pack')?.scrollIntoView({ behavior: 'instant' as ScrollBehavior, block: 'start' });
     }
   }, []);
+  React.useEffect(() => {
+    trackPricingView('pricing_page', '/pricing/');
+  }, []);
   const billing = useBilling();
   const available = billing.phase === 'loaded' && billing.ready && billing.products.includes('csv');
   const pending = billing.returning || billing.opening;
@@ -78,6 +88,7 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
     if (!available || pending) return;
     if (billing.credits > 0 && !window.confirm(`You have ${billing.credits} credits left. Buy another 5 for $29?`)) return;
     if (!billing.credits) funnel.buy();
+    trackCheckoutClick('pricing_page', '/pricing/');
     const email = !billing.account ? guestEmail.trim() : '';
     void checkout('csv', email ? { email } : undefined);
   };
@@ -101,6 +112,7 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
   const sampleCsv = useMemo(() => sampleAccountsCsv(), []);
 
   const handleCopyCsv = async () => {
+    trackSampleOpen('pricing_page', 'sample_csv', '/pricing/');
     let ok = false;
     try {
       await navigator.clipboard.writeText(sampleCsv);
@@ -115,10 +127,12 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
   };
 
   const handleDownloadCsv = () => {
+    trackSampleOpen('pricing_page', 'sample_csv', '/pricing/');
     triggerCsvDownload(`\uFEFF${sampleCsv}`, 'accounts-sample.csv');
   };
 
   const handleOpenStudio = () => {
+    trackSampleOpen('pricing_page', 'sample_csv', '/pricing/');
     if (onLoadSampleCsv) {
       const loaded = onLoadSampleCsv();
       if (loaded === false || loaded === true) return;
@@ -140,10 +154,12 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
         <div className="bts-container-wide">
           <div className="pricing-head-row">
             <div>
-              <h1 className="bts-page-title">Scan 10 for free. Pay once for larger batches.</h1>
+              <h1 className="bts-page-title">Enrich 1,250 CRM Accounts for $29 Once—Not $3,540/Year.</h1>
               <p className="bts-page-lead">
-                Both options include all <span className="bts-num">{TOTAL_CHECK_COUNT}</span> live DNS
-                checks and lossless CSV export. Uploaded files stay in browser memory.
+                Skip annual BuiltWith and Wappalyzer contracts. Scan 10 domains free in your
+                browser, or buy 5 × 250-domain batch credits once with all{' '}
+                <span className="bts-num">{TOTAL_CHECK_COUNT}</span> live DNS, SPF, and DMARC
+                checks intact.
               </p>
             </div>
 
@@ -222,9 +238,10 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
                   <div ref={offer} className="pack-offer">
                     <div className="pack-head">
                       <div>
-                        <h2 className="bts-display">CSV Pack</h2>
+                        <h2 className="bts-display">CSV Pack · 1,250 Unique Domains</h2>
                         <p className="pack-lead">
-                          Prepaid enrichment credits for event exports, QBR lists, and territory sweeps.
+                          Built for conference lead lists, QBR audits, and territory refreshes—~$0.023
+                          per unique account, never expires.
                         </p>
                       </div>
                     </div>
@@ -252,27 +269,6 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
                       </div>
                     </dl>
 
-                    {available && !billing.account && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '5px', marginBottom: '10px' }}>
-                        <label
-                          htmlFor="bts-guest-email"
-                          style={{ fontSize: '0.78rem', color: 'var(--bts-ink-secondary)' }}
-                        >
-                          Optional backup email (for recovery link after payment)
-                        </label>
-                        <input
-                          id="bts-guest-email"
-                          type="email"
-                          className="bts-input"
-                          value={guestEmail}
-                          onChange={(e) => setGuestEmail(e.target.value)}
-                          placeholder="you@company.com"
-                          autoComplete="email"
-                          style={{ width: '100%' }}
-                        />
-                      </div>
-                    )}
-
                     {available ? (
                       <button
                         ref={action}
@@ -287,7 +283,7 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
                             ? 'Checking payment…'
                             : billing.credits
                               ? 'Buy 5 more batches · $29 once'
-                              : 'Buy CSV Pack · $29 once'}
+                              : 'Unlock 5 × 250-Domain Batches — $29 Once'}
                       </button>
                     ) : (
                       <p role="status" className="pack-unavailable">
@@ -297,27 +293,34 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
                       </p>
                     )}
 
-                    <p
-                      className="pack-trust"
-                      style={{
-                        padding: '9px 11px',
-                        border: 'var(--bds)',
-                        borderLeft: '2px solid var(--bts-signal)',
-                        background: 'var(--bts-bg-base)',
-                        color: 'var(--bts-ink-secondary)',
-                      }}
-                    >
-                      <span>
-                        Keep your CSV file handy. Your CRM columns stay in this browser. Re-select
-                        the file when you return.
-                      </span>
-                    </p>
+                    {available && !billing.account && (
+                      <details className="pack-email-disclosure">
+                        <summary>Switching devices later? Add optional recovery email</summary>
+                        <div className="pack-email-disclosure-body">
+                          <label htmlFor="bts-guest-email" className="bts-sr-only">
+                            Optional backup email (for recovery link after payment)
+                          </label>
+                          <input
+                            id="bts-guest-email"
+                            type="email"
+                            data-clarity-mask="true"
+                            className="bts-input"
+                            value={guestEmail}
+                            onChange={(e) => setGuestEmail(e.target.value)}
+                            placeholder="you@company.com (optional)"
+                            autoComplete="email"
+                          />
+                        </div>
+                      </details>
+                    )}
 
                     <p className="pack-trust">
                       <ShieldCheck size={14} aria-hidden="true" />
                       <span>
-                        No account required — pay directly via Waffo. Activates instantly in this
-                        browser; optional email recovery link or Google restore available.
+                        No account required. Activates instantly in this browser. Your CSV stays
+                        local on your device—just re-select it after checkout to run all{' '}
+                        {PACK_ROWS} rows in one pass (optional email recovery or Google restore
+                        available).
                       </span>
                     </p>
                   </div>
@@ -338,10 +341,10 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
               </div>
 
               <p className="pack-expense">
-                <strong>Expensing this for work?</strong> Save your Waffo receipt for reimbursement.
-                If you need a tax invoice,{' '}
+                <strong>Expensing on a company card?</strong> Instant itemized receipt emailed at
+                checkout (no recurring charge to cancel). Need custom billing info?{' '}
                 <a href="/contact/" onClick={(e) => go(e, '/contact/')}>
-                  ask us before buying
+                  Contact support
                 </a>
                 .
               </p>
@@ -404,7 +407,10 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
                     data-shipsite-sample=""
                     className="bts-btn bts-btn-ghost bts-btn-sm"
                     style={{ width: '100%', marginTop: '6px' }}
-                    onClick={() => onLaunchIndustryDemo('ai-saas-10')}
+                    onClick={() => {
+                      trackSampleOpen('pricing_page', 'industry_demo', '/pricing/');
+                      onLaunchIndustryDemo('ai-saas-10');
+                    }}
                   >
                     Try 10-domain AI SaaS demo first
                   </button>
@@ -513,52 +519,7 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
         </div>
       </section>
 
-      {/* Hairline Comparison Matrix */}
-      <section className="bts-section bts-section-rule">
-        <div className="bts-container-wide">
-          <div style={{ marginBottom: '18px' }}>
-            <h2 className="bts-display" style={{ margin: 0, fontSize: '1.5rem' }}>
-              Capability matrix
-            </h2>
-            <p style={{ margin: '6px 0 0', fontSize: '0.875rem', color: 'var(--bts-ink-muted)' }}>
-              Every tier uses the same hedged DoH engine and browser-local privacy boundary.
-            </p>
-          </div>
-
-          <div className="pricing-matrix-wrap">
-            <table
-              className="pricing-matrix"
-              aria-label="Pricing tier capability matrix"
-              style={{ minWidth: 0, width: '100%' }}
-            >
-              <thead>
-                <tr>
-                  <th style={{ width: '44%', whiteSpace: 'normal' }}>Capability</th>
-                  <th style={{ width: '26%', whiteSpace: 'normal' }}>Free ($0)</th>
-                  <th className="is-pack-col" style={{ width: '30%', whiteSpace: 'normal' }}>
-                    CSV Pack ($29 once)
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {COMPARISON_ROWS.map((row) => (
-                  <tr key={row.feature}>
-                    <td>{row.feature}</td>
-                    <td>
-                      <MatrixCell value={row.free} />
-                    </td>
-                    <td className="is-pack-col">
-                      <MatrixCell value={row.pack} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      {/* Annual Competitor Spend Benchmark (strictly annual pricing — zero /mo substrings) */}
+      {/* Annual Competitor Spend Benchmark (promoted above capability matrix — strictly annual pricing, zero /mo) */}
       <section
         className="bts-section bts-section-rule"
         aria-labelledby="pricing-annual-benchmark-heading"
@@ -611,13 +572,61 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
               </p>
               <a
                 href="/csv-tech-stack-checker/?demo=agency-120"
-                onClick={(e) => go(e, '/csv-tech-stack-checker/?demo=agency-120')}
+                onClick={(e) => {
+                  trackSampleOpen('pricing_page', 'sample_120', '/pricing/');
+                  go(e, '/csv-tech-stack-checker/?demo=agency-120');
+                }}
                 className="bts-btn bts-btn-secondary bts-btn-sm"
                 data-shipsite-sample=""
               >
                 Preview 120-row sample
               </a>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Hairline Comparison Matrix */}
+      <section className="bts-section bts-section-rule">
+        <div className="bts-container-wide">
+          <div style={{ marginBottom: '18px' }}>
+            <h2 className="bts-display" style={{ margin: 0, fontSize: '1.5rem' }}>
+              Capability matrix
+            </h2>
+            <p style={{ margin: '6px 0 0', fontSize: '0.875rem', color: 'var(--bts-ink-muted)' }}>
+              Every tier uses the same hedged DoH engine and browser-local privacy boundary.
+            </p>
+          </div>
+
+          <div className="pricing-matrix-wrap">
+            <table
+              className="pricing-matrix"
+              aria-label="Pricing tier capability matrix"
+              style={{ minWidth: 0, width: '100%' }}
+            >
+              <thead>
+                <tr>
+                  <th style={{ width: '44%', whiteSpace: 'normal' }}>Capability</th>
+                  <th style={{ width: '26%', whiteSpace: 'normal' }}>Free ($0)</th>
+                  <th className="is-pack-col" style={{ width: '30%', whiteSpace: 'normal' }}>
+                    CSV Pack ($29 once)
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISON_ROWS.map((row) => (
+                  <tr key={row.feature}>
+                    <td>{row.feature}</td>
+                    <td>
+                      <MatrixCell value={row.free} />
+                    </td>
+                    <td className="is-pack-col">
+                      <MatrixCell value={row.pack} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
@@ -705,6 +714,12 @@ export function PricingPage({ onNavigate, onLoadSampleCsv, onLaunchIndustryDemo 
           </div>
         </div>
       </section>
+
+      <PricingExitSurvey
+        surface="pricing_page"
+        path="/pricing/"
+        suppressed={pending || billing.credits > 0}
+      />
     </div>
   );
 }

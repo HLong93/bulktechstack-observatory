@@ -44,10 +44,10 @@ export function formatPackLimitCopy(
 
   if (uniqueCount > packRows) {
     const remaining = uniqueCount - packRows;
-    return `Run ${freeRows} at a time for free (${freeRunLabel}; 1 upload, 1 unified export), or resolve ${packRows} unique domains in 1 paid run with CSV Pack (${remaining} remaining for a follow-up free or paid run).`;
+    return `Free mode scans ${freeRows} domains at a time (${freeRunLabel} total, 1 upload). CSV Pack finishes ${packRows} unique accounts in 1 paid run (${remaining} remaining for a follow-up free or paid run) — no subscription.`;
   }
 
-  return `Run ${freeRows} at a time for free (${freeRunLabel}; 1 upload, 1 unified export), or resolve all ${uniqueCount} unique domains in 1 paid run with CSV Pack (5 × ${packRows} unique domains, no subscription).`;
+  return `Skip ${freeRunLabel} of ${freeRows} domains each. Enrich all ${uniqueCount} unique accounts in 1 paid run with CSV Pack ($29 once for 5 × ${packRows} batches, credits never expire).`;
 }
 
 /**

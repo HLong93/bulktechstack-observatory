@@ -41,9 +41,10 @@ export function PricingStaticContent() {
                 </div>
                 <div className="pricing-tier-col pack-body">
                   <div className="pack-offer">
-                    <h2 className="bts-display">CSV Pack</h2>
+                    <h2 className="bts-display">CSV Pack · 1,250 Unique Domains</h2>
                     <p className="pack-lead">
-                      Prepaid enrichment credits for event exports, QBR lists, and territory sweeps.
+                      Built for conference lead lists, QBR audits, and territory refreshes—~$0.023
+                      per unique account, never expires.
                     </p>
                     <div className="pack-price-row">
                       <div className="pricing-price bts-num">$29</div>
@@ -67,8 +68,9 @@ export function PricingStaticContent() {
                       </div>
                     </dl>
                     <p className="pack-trust">
-                      No Google sign-in required — pay directly via Waffo. Activates instantly in
-                      this browser; optional backup email recovery link or Google restore available.
+                      No account required. Activates instantly in this browser. Your CSV stays local
+                      on your device—just re-select it after checkout to run all {PACK_ROWS} rows in
+                      one pass (optional email recovery or Google restore available).
                     </p>
                   </div>
                   <ul className="pricing-features">
@@ -79,8 +81,9 @@ export function PricingStaticContent() {
                 </div>
               </div>
               <p className="pack-expense">
-                <strong>Expensing this for work?</strong> Save your Waffo receipt for reimbursement.
-                If you need a tax invoice, <a href="/contact/">ask us before buying</a>.
+                <strong>Expensing on a company card?</strong> Instant itemized receipt emailed at
+                checkout (no recurring charge to cancel). Need custom billing info?{' '}
+                <a href="/contact/">Contact support</a>.
               </p>
             </article>
 
@@ -150,33 +153,6 @@ export function PricingStaticContent() {
 
       <section className="bts-section bts-section-rule">
         <div className="bts-container-wide">
-          <h2 className="bts-display">Capability matrix</h2>
-          <p>Every tier uses the same hedged DoH engine and browser-local privacy boundary.</p>
-          <div className="pricing-matrix-wrap">
-            <table className="pricing-matrix" aria-label="Pricing tier capability matrix">
-              <thead>
-                <tr>
-                  <th>Capability</th>
-                  <th>Free ($0)</th>
-                  <th className="is-pack-col">CSV Pack ($29 once)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {COMPARISON_ROWS.map((row) => (
-                  <tr key={row.feature}>
-                    <td>{row.feature}</td>
-                    <td><StaticMatrixCell value={row.free} /></td>
-                    <td className="is-pack-col"><StaticMatrixCell value={row.pack} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section className="bts-section bts-section-rule">
-        <div className="bts-container-wide">
           <h2 className="bts-display">Annual competitor spend benchmark</h2>
           <p>Public list ranges billed annually compared with a single $29 one-time CSV Pack.</p>
           <div className="pricing-annual-compare">
@@ -212,6 +188,33 @@ export function PricingStaticContent() {
                 Preview 120-row sample
               </a>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bts-section bts-section-rule">
+        <div className="bts-container-wide">
+          <h2 className="bts-display">Capability matrix</h2>
+          <p>Every tier uses the same hedged DoH engine and browser-local privacy boundary.</p>
+          <div className="pricing-matrix-wrap">
+            <table className="pricing-matrix" aria-label="Pricing tier capability matrix">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>Free ($0)</th>
+                  <th className="is-pack-col">CSV Pack ($29 once)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISON_ROWS.map((row) => (
+                  <tr key={row.feature}>
+                    <td>{row.feature}</td>
+                    <td><StaticMatrixCell value={row.free} /></td>
+                    <td className="is-pack-col"><StaticMatrixCell value={row.pack} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>

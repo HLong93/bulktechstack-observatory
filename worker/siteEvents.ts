@@ -24,8 +24,50 @@ type SafeProps = Record<string, string | number | boolean>;
 
 const productionOrigin = 'https://bulktechstack.com';
 const maxBytes = 4096;
+export const PRICING_FUNNEL_EVENTS = new Set([
+  'pricing_view',
+  'sample_open',
+  'checkout_click',
+  'auth_wall_hit',
+  'waffo_redirect',
+  'pricing_exit_survey',
+]);
+
+export const EXIT_SURVEY_REASONS = new Set([
+  'too_expensive',
+  'want_sample',
+  'no_google_login',
+  'one_time_only',
+  'just_browsing',
+]);
+
+export const AUTH_WALL_REASONS = new Set([
+  'google_sign_in_required',
+  'sign_in_required',
+]);
+
+export const ALLOWED_SKUS = new Set(['csv']);
+
+export const ALLOWED_SURFACES = new Set([
+  'pricing_page',
+  'limit_card',
+  'workbench_paywall',
+  'deliverable_preview',
+  'ai_brief',
+  'watchlist_resweep',
+  'account_checkout',
+]);
+
+export const ALLOWED_SAMPLE_SOURCES = new Set([
+  'sample_120',
+  'industry_demo',
+  'sample_csv',
+  'deliverable_preview',
+]);
+
 const eventNames = new Set([
   'page_view', 'task_start', 'task_complete', 'task_error', 'export', 'tool_job',
+  ...PRICING_FUNNEL_EVENTS,
 ]);
 const reasons = new Set([
   'invalid_input', 'invalid_domain', 'no_valid_domains', 'unsupported_format',
@@ -126,6 +168,19 @@ function cleanProps(name: string, input: ObjectValue, probe: boolean, env: Event
     if (typeof input.ms === 'number' && Number.isFinite(input.ms) && input.ms >= 0 && input.ms <= 86400000) props.ms = Math.round(input.ms);
     if (typeof input.fmt === 'string' && ['csv', 'txt', 'csv+txt'].includes(input.fmt)) props.fmt = input.fmt;
   }
+  if (PRICING_FUNNEL_EVENTS.has(name)) {
+    if (typeof input.sku === 'string' && ALLOWED_SKUS.has(input.sku)) props.sku = input.sku;
+    if (typeof input.surface === 'string' && ALLOWED_SURFACES.has(input.surface)) props.surface = input.surface;
+    if (name === 'sample_open' && typeof input.source === 'string' && ALLOWED_SAMPLE_SOURCES.has(input.source)) {
+      props.source = input.source;
+    }
+    if (name === 'auth_wall_hit' && typeof input.reason === 'string' && AUTH_WALL_REASONS.has(input.reason)) {
+      props.reason = input.reason;
+    }
+    if (name === 'pricing_exit_survey' && typeof input.reason === 'string' && EXIT_SURVEY_REASONS.has(input.reason)) {
+      props.reason = input.reason;
+    }
+  }
   return props;
 }
 
@@ -172,14 +227,47 @@ export async function withinLimit(headers: Headers): Promise<boolean> {
   return true;
 }
 
+export async function recordServerPricingEvent(
+  request: Request,
+  env: EventEnv,
+  name: 'waffo_redirect' | 'auth_wall_hit',
+  rawProps: ObjectValue,
+  path = '/pricing/'
+): Promise<boolean> {
+  try {
+    const url = new URL(request.url);
+    const headers = request.headers;
+    if ((env.SHIPSITE_ANALYTICS_MODE ?? 'aggregate') !== 'aggregate' ||
+        ['dnt', 'sec-gpc'].some((key) => /^(1|yes)$/i.test(headers.get(key) ?? '')) ||
+        privacyDisabled({ consent: headers.get('x-shipsite-analytics-consent') }) ||
+        privacyDisabled({ consent: headers.get('x-shipsite-consent') })) {
+      return false;
+    }
+    if (!env.DB || typeof env.DB.prepare !== 'function') return false;
+    const probe = isProbe(headers, {}, {}) || url.origin !== productionOrigin;
+    const props = cleanProps(name, rawProps, probe, env);
+    const safeEventPath = safePath(path) ?? '/pricing/';
+    const id = 'evt_' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, '0')).join('');
+    const result = await env.DB.prepare(
+      'INSERT INTO shipsite_events (id, name, path, props, occurred_at, sid) VALUES (?, ?, ?, ?, ?, ?)'
+    ).bind(id, name, safeEventPath, JSON.stringify(props), new Date().toISOString(), '').run();
+    return Boolean(result.success);
+  } catch {
+    return false;
+  }
+}
+
 export async function handleSiteEvent(request: Request, env: EventEnv): Promise<Response> {
   const url = new URL(request.url);
   const headers = request.headers;
+  const isLoopback = url.protocol === 'http:' &&
+    (url.hostname === '127.0.0.1' || url.hostname === 'localhost');
   const preview = url.origin !== productionOrigin;
-  if (url.protocol !== 'https:' || (headers.get('origin') !== url.origin &&
+  if ((!isLoopback && url.protocol !== 'https:') ||
+      (headers.get('origin') !== url.origin &&
         !(!headers.has('origin') && !headers.has('sec-fetch-site') &&
           headers.get('x-shipsite-probe') === '1')) ||
-      (preview && url.origin !== env.SHIPSITE_HOSTED_VERSION_ORIGIN) ||
+      (preview && !isLoopback && url.origin !== env.SHIPSITE_HOSTED_VERSION_ORIGIN) ||
       (headers.has('sec-fetch-site') && headers.get('sec-fetch-site') !== 'same-origin')) {
     return response(403);
   }
@@ -211,9 +299,13 @@ export async function handleSiteEvent(request: Request, env: EventEnv): Promise<
   const input = isObject(body.props) ? body.props : {};
   if (Object.keys(input).length > 32 || Object.keys(body).length > 20) return response(400);
   if (privacyDisabled(body) || privacyDisabled(input)) return response(403);
+  if (body.name === 'pricing_exit_survey' &&
+      (typeof input.reason !== 'string' || !EXIT_SURVEY_REASONS.has(input.reason))) {
+    return response(400);
+  }
   const path = safePath(body.path);
   if (!path) return response(400);
-  const probe = isProbe(headers, body, input);
+  const probe = isProbe(headers, body, input) || isLoopback;
   if (preview && !probe) return response(403);
   const props = cleanProps(body.name, input, probe, env);
   const id = 'evt_' + Array.from(crypto.getRandomValues(new Uint8Array(8)), (n) => n.toString(16).padStart(2, '0')).join('');

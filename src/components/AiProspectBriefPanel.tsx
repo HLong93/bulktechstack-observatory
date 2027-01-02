@@ -17,6 +17,11 @@ import type { DomainScanResult } from '../engine/types';
 import { FREE_ROWS, PACK_ROWS } from '../credits';
 import { useOffer } from '../analytics/funnel';
 import {
+  trackCheckoutClick,
+  trackPricingView,
+  trackSampleOpen,
+} from '../analytics/pricingMicroscope';
+import {
   canShowPackUpgrade,
   formatDeliverablePackSummary,
   type BillingPromptState,
@@ -83,6 +88,13 @@ export function AiProspectBriefPanel({
   const goalInputId = useId();
   const showPackUpgrade = billing ? canShowPackUpgrade(billing) : false;
   const bridgeOffer = useOffer('ai_brief', showPackUpgrade);
+  const bridgeViewedRef = useRef(false);
+  useEffect(() => {
+    if (showPackUpgrade && !bridgeViewedRef.current) {
+      bridgeViewedRef.current = true;
+      trackPricingView('ai_brief');
+    }
+  }, [showPackUpgrade]);
   const scannedDomains = useMemo(() => mapScanResultsToAuditDomains(results, 10), [results]);
   const hasLiveScan = !isSnapshot && scannedDomains.length > 0;
   const hasAnyWorkbenchResults = scannedDomains.length > 0;
@@ -708,7 +720,7 @@ export function AiProspectBriefPanel({
                     CSV PACK · $29 ONCE
                   </span>
                   <span className="bts-mono aipb-bridge-compare">
-                    vs $200–$295/mo subscriptions
+                    vs. $2,400–$3,540/year tools · No subscription
                   </span>
                 </div>
 
@@ -731,7 +743,10 @@ export function AiProspectBriefPanel({
                       <button
                         type="button"
                         className="aipb-bridge-link-btn"
-                        onClick={onPreviewSample120}
+                        onClick={() => {
+                          trackSampleOpen('ai_brief', 'sample_120');
+                          onPreviewSample120();
+                        }}
                       >
                         See a sample 250-row CSV &amp; executive brief
                       </button>
@@ -740,10 +755,10 @@ export function AiProspectBriefPanel({
                     )}
                   </li>
                   <li>
-                    <strong>Delivery</strong> After confirmation, open CSV Studio and reselect your file if needed.
+                    <strong>Instant unlock</strong> Credits activate in this browser right after payment—no account needed.
                   </li>
                   <li>
-                    <strong>One-time</strong> One payment — $29 USD before tax for 5 batches of up to 250 unique domains each (1,250 total). No subscription. Credits never expire.
+                    <strong>One-time</strong> $29 USD once (before tax) for 5 batches × 250 unique domains (1,250 total). No subscription. Credits never expire.
                   </li>
                   <li>
                     <strong>Privacy</strong> Your CSV and CRM Account IDs stay in your browser. DNS providers only receive the domains you check.
@@ -752,8 +767,8 @@ export function AiProspectBriefPanel({
 
                 <p className="aipb-bridge-account bts-mono">
                   {billing?.account
-                    ? 'Check your account before continuing to Waffo.'
-                    : 'No account required — pay $29 once via Waffo with optional backup email or recovery code.'}
+                    ? 'Signed in — credits attach directly to your account.'
+                    : 'Guest checkout — pay $29 once by card, no signup required (optional backup email or recovery code).'}
                 </p>
 
                 <div className="aipb-bridge-actions">
@@ -763,6 +778,7 @@ export function AiProspectBriefPanel({
                     className="bts-btn bts-btn-signal"
                     onClick={() => {
                       bridgeOffer.funnel.bridgeCta('ai_brief', 'buy_cta_click');
+                      trackCheckoutClick('ai_brief');
                       if (onViewPack) {
                         onViewPack();
                       } else {
@@ -770,7 +786,11 @@ export function AiProspectBriefPanel({
                       }
                     }}
                   >
-                    Review CSV Pack — $29 once (5 × 250 domains)
+                    {deferredCount > 0 && uniqueHostCount > FREE_ROWS
+                      ? uniqueHostCount <= PACK_ROWS
+                        ? `Finish all ${uniqueHostCount} accounts in 1 run — $29 once`
+                        : `Enrich ${PACK_ROWS} of ${uniqueHostCount} accounts in 1 run — $29 once`
+                      : 'Unlock 5 × 250-Domain Batches — $29 once'}
                   </button>
                   <button
                     type="button"

@@ -92,6 +92,12 @@ import { downloadWatchlistResweepIcs } from '../engine/watchlistCalendar';
 import { buildExportCsv, triggerCsvDownload } from '../engine/csvParser';
 import { recordExport } from '../analytics/measurement';
 import { useFunnel, useOffer } from '../analytics/funnel';
+import {
+  trackCheckoutClick,
+  trackPricingView,
+  trackSampleOpen,
+} from '../analytics/pricingMicroscope';
+import { PricingExitSurvey } from './PricingExitSurvey';
 import { useBilling } from '../billing';
 import { FREE_ROWS, PACK_ROWS } from '../credits';
 import {
@@ -608,6 +614,13 @@ export function IntelligenceWorkbench({
     deliverableOpen && showPackUpgrade && Boolean(onViewPack),
     deliverableOfferInstance
   );
+  const paywallViewedRef = useRef<symbol | null>(null);
+  useEffect(() => {
+    if (showPackUpgrade && !isScanning && paywallViewedRef.current !== deliverableOfferInstance) {
+      paywallViewedRef.current = deliverableOfferInstance;
+      trackPricingView('workbench_paywall');
+    }
+  }, [showPackUpgrade, isScanning, deliverableOfferInstance]);
 
   // Scanned unique results (strictly excluding deferred & invalid hosts)
   const scannedResults = useMemo(() => {
@@ -2163,6 +2176,7 @@ export function IntelligenceWorkbench({
                 setDeliverableToggled(next);
                 if (next) {
                   deliverableOffer.funnel.deliverablePreview();
+                  trackSampleOpen('workbench_paywall', 'deliverable_preview');
                 }
               }}
             >
@@ -3715,6 +3729,16 @@ export function IntelligenceWorkbench({
 
           <div className="wb-deliv-foot" ref={deliverableOffer.offer}>
             <div className="wb-deliv-foot-copy">
+              {showPackUpgrade && (
+                <h4 className="bts-display wb-deliv-foot-headline">
+                  {formatWorkbenchPackHeadline(
+                    sheet.uniqueHosts.length,
+                    deferredList.length,
+                    Boolean(isSample),
+                    PACK_ROWS
+                  )}
+                </h4>
+              )}
               <p className="wb-deliv-formula bts-mono bts-num">
                 {formatDeliverablePackSummary(
                   sheet.uniqueHosts.length,
@@ -3737,6 +3761,7 @@ export function IntelligenceWorkbench({
                   className="bts-btn bts-btn-signal"
                   onClick={() => {
                     deliverableOffer.funnel.bridgeCta('deliverable_preview', 'buy_cta_click');
+                    trackCheckoutClick('deliverable_preview');
                     onViewPack();
                   }}
                 >
@@ -3760,8 +3785,8 @@ export function IntelligenceWorkbench({
         </section>
       )}
 
-      {/* Calm, non-pushy Free vs $29 once CSV Pack scale strip shown only when balance is known to be 0 */}
-      {scannedResults.length > 0 && !isScanning && onViewPack && showPackUpgrade && (
+      {/* Single scale strip shown only when Deliverable Preview is not already rendering its conversion bar */}
+      {scannedResults.length > 0 && !isScanning && !deliverableOpen && onViewPack && showPackUpgrade && (
         <aside className="wb-pack-strip" aria-label="Scale up to larger CSV exports with CSV Pack">
           <div className="wb-pack-strip-main">
             <div className="wb-pack-strip-head">
@@ -3836,7 +3861,10 @@ export function IntelligenceWorkbench({
               <button
                 type="button"
                 className="bts-btn bts-btn-signal"
-                onClick={onViewPack}
+                onClick={() => {
+                  trackCheckoutClick('workbench_paywall');
+                  onViewPack();
+                }}
               >
                 View CSV Pack · $29 once
               </button>
@@ -3846,6 +3874,13 @@ export function IntelligenceWorkbench({
             </p>
           </div>
         </aside>
+      )}
+
+      {scannedResults.length > 0 && !isScanning && showPackUpgrade && deferredList.length > 0 && (
+        <PricingExitSurvey
+          surface="workbench_paywall"
+          suppressed={!showPackUpgrade}
+        />
       )}
     </section>
   );
