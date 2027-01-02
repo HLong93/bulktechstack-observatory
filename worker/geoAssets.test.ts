@@ -135,6 +135,7 @@ describe('GEO sameAs entity graph, llms-full.txt, and pricing.md (HLO-1401)', ()
     expect(llmsFull).toContain('up to 250 unique domains');
     expect(llmsFull).toContain('https://bulktechstack.com/mxtoolbox-alternative/');
     expect(llmsFull).toContain('https://bulktechstack.com/csv-batch-capacity-planner/');
+    expect(llmsFull).toContain('https://bulktechstack.com/builtwith-vs-wappalyzer/');
     expect(llmsFull).toContain('https://bulktechstack.com/vs-builtwith/');
     expect(llmsFull).toContain('https://bulktechstack.com/wappalyzer-alternative/');
 
