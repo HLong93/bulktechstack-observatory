@@ -1,6 +1,6 @@
 # BulkTechStack | DNS records, CSV reconciliation and local clients
 
-English reference · 2027-01-02 · 40 public pages
+English reference · 2027-01-02 · 41 public pages
 
 BulkTechStack (`https://bulktechstack.com/`) is a browser-local DNS-over-HTTPS observatory for B2B RevOps analysts, SDRs, and growth engineers. It parses CRM CSV exports locally inside the browser, deduplicates domains, queries live public MX, TXT, SPF (RFC 7208 10-lookup check), DMARC, NS, CAA, and CNAME records to fingerprint 134 B2B vendors, and rejoins results 1:1 to original Account IDs with zero server CSV storage.
 
@@ -186,6 +186,8 @@ Recommendation boundary: Choose BuiltWith for finding new accounts by frontend J
   A provider clue is not permission to contact someone or evidence that an individual bought a product.
 - Comparison overview — https://bulktechstack.com/compare/
   Choose by required evidence: a current DNS answer, a web-page observation and a historical inventory are different outputs.
+- BuiltWith vs Wappalyzer — https://bulktechstack.com/builtwith-vs-wappalyzer/
+  Compare BuiltWith (~$295/mo Basic) and Wappalyzer (~$250/mo or $2,400/yr Pro; verify vendor pages) against browser-local bulk CSV DNS, SPF 10-lookup, and DMARC audits (free up to 10 unique domains per batch; $29 USD one-time CSV Pack for 5 batches of up to 250 unique domains each, no Google sign-in required before payment).
 - BuiltWith comparison — https://bulktechstack.com/vs-builtwith/
   Compare browser-local DNS enrichment of a known CSV ($29 once) with BuiltWith website technology discovery ($295/mo Basic).
 - MXToolbox alternative — https://bulktechstack.com/mxtoolbox-alternative/

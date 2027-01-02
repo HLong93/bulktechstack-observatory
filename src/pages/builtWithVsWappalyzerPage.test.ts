@@ -124,6 +124,8 @@ describe('HLO-1549 /builtwith-vs-wappalyzer/ BOFU comparison page', () => {
     expect(text).toMatch(/\$29 USD one-time/i);
     expect(text).toMatch(/5 batches of up to 250 unique domains each/i);
     expect(text).toMatch(/Credits never expire/i);
+    expect(text).toMatch(/No Google sign-in required before payment/i);
+    expect(text).not.toMatch(/Sign in with Google at checkout|Google sign-in stores your credits/i);
 
     // Competitor pricing qualifiers
     expect(text).toMatch(/verify vendor page/i);

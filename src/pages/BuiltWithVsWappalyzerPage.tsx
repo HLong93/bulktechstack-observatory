@@ -14,7 +14,7 @@ export const BUILTWITH_VS_WAPPALYZER_FAQS = [
   ],
   [
     'Do BulkTechStack CSV Pack credits expire like monthly SaaS lookup allowances?',
-    'No. Unused CSV Pack batch credits never expire and there is no monthly subscription or auto-renewal. You pay $29 USD once for 5 batches of up to 250 unique domains each (up to 1,250 unique domains total). A confirmed paid batch uses one credit only when it finishes with more than 10 usable results; stopped or failed batches consume zero credits. Sign in with Google at checkout to save and restore your credits.',
+    'No. Unused CSV Pack batch credits never expire and there is no monthly subscription or auto-renewal. You pay $29 USD once for 5 batches of up to 250 unique domains each (up to 1,250 unique domains total). A confirmed paid batch uses one credit only when it finishes with more than 10 usable results; stopped or failed batches consume zero credits. No Google sign-in required before payment — credits activate in this browser with an optional backup email recovery link or redeem code.',
   ],
   [
     'Can BulkTechStack replace BuiltWith or Wappalyzer for detecting Shopify apps, React, or ad pixels?',
@@ -709,9 +709,10 @@ export default function BuiltWithVsWappalyzerPage({
               </li>
               <li>
                 <strong>Step 2 — Run all 178 unique domains in 1 paid batch:</strong> Unlock the $29
-                USD one-time CSV Pack (Google sign-in stores your credits; Waffo receipt included).
-                All 210 rows resolve in a single 250-domain batch—leaving 4 unused batches on your
-                account with no expiration date.
+                USD one-time CSV Pack (no Google sign-in required before payment — credits activate
+                in this browser with optional backup email recovery; Waffo receipt included).
+                All 210 rows resolve in a single 250-domain batch—leaving 4 unused batches with no
+                expiration date.
               </li>
               <li>
                 <strong>Step 3 — Triage before sequencing:</strong> Filter out prospects sitting on
