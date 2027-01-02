@@ -5,7 +5,7 @@ import { resolvePublicRoute } from '../src/normalizeRoutePath';
 import { handleDns, type DnsEnv } from './dnsCheck';
 import { handleAiAuditBrief, type AiAuditEnv } from './aiAuditBrief';
 import { countCheckout, handleFunnel } from './funnel';
-import { handleSiteEvent, type EventEnv } from './siteEvents';
+import { handleSiteEvent, recordServerPricingEvent, type EventEnv } from './siteEvents';
 import { serveWidget } from './widget';
 export { DnsCheck } from './dnsCheck';
 
@@ -276,9 +276,51 @@ export default {
     const { pathname } = url;
     if (pathname.startsWith('/metrics/')) return googleGateway(request);
     if (/^\/api\/pay\/[^/]+\/*$/.test(pathname)) {
-      return payment(request, env, (ref: string, issued303: boolean) => {
+      const normalizedPayPath = pathname.replace(/\/+$/, '');
+      const schedule = (task: Promise<unknown>) => {
+        if (ctx?.waitUntil) {
+          ctx.waitUntil(task.then(() => undefined, () => undefined));
+        }
+        return task;
+      };
+      let redirectTask: Promise<unknown> | null = null;
+      const res = await payment(request, env, (ref: string, issued303: boolean) => {
         ctx?.waitUntil(countCheckout(request, env, ref, issued303));
+        redirectTask = schedule(
+          recordServerPricingEvent(request, env, 'waffo_redirect', {
+            sku: 'csv',
+            surface: 'account_checkout',
+          })
+        );
       });
+      if (redirectTask && !ctx?.waitUntil) {
+        await redirectTask;
+      }
+      if (request.method === 'POST' && normalizedPayPath === '/api/pay/checkout' && res.status === 401) {
+        const authTask = schedule(
+          recordServerPricingEvent(request, env, 'auth_wall_hit', {
+            sku: 'csv',
+            surface: 'account_checkout',
+            reason: 'sign_in_required',
+          })
+        );
+        if (!ctx?.waitUntil) await authTask;
+      } else if (
+        request.method === 'GET' &&
+        normalizedPayPath === '/api/pay/account' &&
+        url.searchParams.has('sku') &&
+        res.status === 200
+      ) {
+        const authTask = schedule(
+          recordServerPricingEvent(request, env, 'auth_wall_hit', {
+            sku: 'csv',
+            surface: 'account_checkout',
+            reason: 'google_sign_in_required',
+          })
+        );
+        if (!ctx?.waitUntil) await authTask;
+      }
+      return res;
     }
     if (pathname === '/_funnel') {
       const res = await handleFunnel(request, env);
@@ -293,7 +335,7 @@ export default {
     if (pathname === widgetPath) return serveWidget(request, env.ASSETS);
     if (pathname === '/api/ai-audit-brief') return handleAiAuditBrief(request, env);
     if (pathname === '/api/email-report') return handleEmailReport(request, env);
-    if (pathname === '/api/_site/events') {
+    if (pathname === '/api/_site/events' || pathname === '/api/events') {
       if (request.method !== 'POST') {
         return new Response(null, { status: 405, headers: { ...noStore, Allow: 'POST' } });
       }

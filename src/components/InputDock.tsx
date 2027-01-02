@@ -1,6 +1,7 @@
 import {useBilling} from '../billing';
 import {PACK_ROWS} from '../credits';
 import { useOffer } from '../analytics/funnel';
+import { trackCheckoutClick, trackPricingView } from '../analytics/pricingMicroscope';
 import { SCANNER_HEADLINE } from '../pageMeta';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -306,6 +307,13 @@ export function InputDock({
   const limitInstance = useMemo(() => Symbol(), [sheet, overLimit]);
   const showPack = !busy && overLimit && canShowPackUpgrade(plan);
   const { offer, action } = useOffer('limit', showPack, limitInstance);
+  const limitViewedRef = useRef<symbol | null>(null);
+  useEffect(() => {
+    if (showPack && limitViewedRef.current !== limitInstance) {
+      limitViewedRef.current = limitInstance;
+      trackPricingView('limit_card');
+    }
+  }, [showPack, limitInstance]);
   const displayLimit = plan.credits > 0 ? PACK_ROWS : FREE_BATCH_LIMIT;
   const scannableCount = Math.min(liveStats.uniqueCount, displayLimit);
   const counterText =
@@ -655,9 +663,14 @@ export function InputDock({
             ref={action}
             type="button"
             className="bts-btn bts-btn-signal pack-limit-cta"
-            onClick={onViewPack}
+            onClick={() => {
+              trackCheckoutClick('limit_card');
+              onViewPack();
+            }}
           >
-            View CSV Pack · $29 once
+            {liveStats.uniqueCount <= PACK_ROWS
+              ? `Enrich all ${liveStats.uniqueCount} accounts in 1 run — $29 once`
+              : `Enrich ${PACK_ROWS} accounts in 1 run — $29 once`}
           </button>
         </div>
       )}

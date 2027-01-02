@@ -1,0 +1,188 @@
+/* ==========================================================================
+   HLO-1511: Pricing Micro-Funnel Exit Survey & Collapsed Guest Email Disclosure
+   Dedicated stylesheet adhering to Obsidian / Daylight dual-theme tokens.
+   ========================================================================== */
+
+.pack-email-disclosure {
+  border: var(--bds);
+  background: var(--bts-bg-base);
+  padding: 9px 11px;
+}
+
+.pack-email-disclosure > summary {
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--bts-ink-secondary);
+  line-height: 1.4;
+  user-select: none;
+}
+
+.pack-email-disclosure > summary:hover {
+  color: var(--bts-ink-primary);
+}
+
+.pack-email-disclosure > summary:focus-visible {
+  outline: 2px solid var(--bts-signal);
+  outline-offset: 2px;
+}
+
+.pack-email-disclosure-body {
+  margin-top: 8px;
+}
+
+.pack-email-disclosure-body .bts-input {
+  width: 100%;
+}
+
+.wb-deliv-foot-headline {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  line-height: 1.25;
+  color: var(--bts-ink-primary);
+}
+
+@keyframes btsExitSurveyIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bts-exit-survey {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 90;
+  width: min(320px, calc(100vw - 24px));
+  padding: 14px 14px 15px;
+  border-radius: 6px;
+  border: 1px solid var(--bts-border-strong);
+  background: var(--bts-bg-glass-strong);
+  color: var(--bts-ink-primary);
+  box-shadow: var(--bts-shadow-overlay);
+  backdrop-filter: blur(12px);
+  animation: btsExitSurveyIn 200ms ease-out both;
+}
+
+.bts-exit-survey-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.bts-exit-survey-title {
+  margin: 0;
+  font-family: var(--bts-font-display, inherit);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--bts-ink-primary);
+}
+
+.bts-exit-survey-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 3px;
+  border: 1px solid var(--bts-border-default);
+  background: var(--bts-bg-elevated);
+  color: var(--bts-ink-secondary);
+  cursor: pointer;
+  transition-property: transform;
+  transition-duration: 120ms;
+}
+
+.bts-exit-survey-close:hover {
+  background: var(--bts-bg-hover);
+  color: var(--bts-ink-primary);
+  border-color: var(--bts-signal);
+}
+
+.bts-exit-survey-close:focus-visible {
+  outline: 2px solid var(--bts-signal);
+  outline-offset: 2px;
+}
+
+.bts-exit-survey-pills {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bts-exit-survey-pill {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--bts-border-default);
+  background: var(--bts-bg-elevated);
+  color: var(--bts-ink-primary);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition-property: transform;
+  transition-duration: 120ms;
+}
+
+.bts-exit-survey-pill:hover {
+  background: var(--bts-bg-hover);
+  border-color: var(--bts-signal);
+  color: var(--bts-ink-primary);
+}
+
+.bts-exit-survey-pill:focus-visible {
+  outline: 2px solid var(--bts-signal);
+  outline-offset: 2px;
+}
+
+.bts-exit-survey-thanks {
+  margin: 2px 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--bts-signal-bright);
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .bts-exit-survey {
+    right: 12px;
+    left: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: 356px;
+    margin-left: auto;
+  }
+
+  .bts-exit-survey-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .bts-exit-survey-pill {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bts-exit-survey {
+    animation: none;
+  }
+}
+
+@media print {
+  .bts-exit-survey {
+    display: none !important;
+  }
+}

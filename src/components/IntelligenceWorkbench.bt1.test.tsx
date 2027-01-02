@@ -222,32 +222,36 @@ describe('BT1: IntelligenceWorkbench renders accurate deferred counts, duplicate
       });
     };
 
-    // After first 10 unique hosts (27 deferred -> 3 free runs)
+    // After first 10 unique hosts (27 deferred -> 3 free rounds)
     await renderStep(10);
-    expect(container.textContent).toContain('3 free runs');
-    expect(container.textContent).not.toContain('4 free runs');
+    expect(container.textContent).toContain('3 more manual free rounds');
+    expect(container.textContent).not.toContain('4 more manual free rounds');
     expect(container.textContent).toContain('Scan Next 10');
-    expect(container.textContent).toContain('Download free CSV (40 rows)');
+    expect(container.textContent).toContain('Download Enriched CSV');
+    // Deliverable preview renders single conversion bar — redundant .wb-pack-strip is hidden
+    expect(container.querySelector('.wb-pack-strip')).toBeNull();
 
-    // After second 10 unique hosts (17 deferred -> 2 free runs)
+    // After second 10 unique hosts (17 deferred -> 2 free rounds)
     await renderStep(20);
-    expect(container.textContent).toContain('2 free runs');
+    expect(container.textContent).toContain('2 more manual free rounds');
     expect(container.textContent).toContain('Scan Next 10');
 
-    // After third 10 unique hosts (7 deferred -> 1 free run singular)
+    // After third 10 unique hosts (7 deferred -> 1 free round singular)
     await renderStep(30);
-    expect(container.textContent).toContain('1 free run');
-    expect(container.textContent).not.toContain('1 free runs');
+    expect(container.textContent).toContain('1 more manual free round');
+    expect(container.textContent).not.toContain('1 more manual free rounds');
     expect(container.textContent).toContain('Scan Next 7');
 
-    // After final 7 unique hosts (0 deferred -> no remaining work, Scan Next hidden)
+    // After final 7 unique hosts (0 deferred -> no remaining work, Scan Next hidden, single .wb-pack-strip shown)
     await renderStep(37);
     expect(container.textContent).not.toContain('Scan Next');
     expect(container.textContent).not.toContain('unscanned');
     expect(container.textContent).not.toContain('deferred in this batch');
+    expect(container.querySelector('.wb-pack-strip')).not.toBeNull();
+    expect(container.textContent).toContain('Download free CSV (40 rows)');
   }, 15_000);
 
-  it('handles singular 1 deferred host (11 unique, 12 total rows incl. 1 dup) and hides pack upgrade when credits > 0', async () => {
+  it('handles singular 1 deferred host, merges duplicate double paywall bars, and hides pack upgrade when credits > 0', async () => {
     const batch = buildSyntheticBatch(11, 10, 1);
 
     await act(async () => {
@@ -269,10 +273,22 @@ describe('BT1: IntelligenceWorkbench renders accurate deferred counts, duplicate
     });
 
     expect(container.textContent).toContain('1 additional unique host deferred');
+    expect(container.textContent).toContain('1 more manual free round');
+    expect(container.textContent).not.toContain('1 more manual free rounds');
+    expect(container.textContent).toContain('Scan Next 1');
+    // Deliverable preview is open -> single unified paywall bar (no duplicate .wb-pack-strip)
+    expect(container.querySelector('[data-testid="executive-deliverable-preview"]')).not.toBeNull();
+    expect(container.querySelector('.wb-pack-strip')).toBeNull();
+
+    // Closing Deliverable Preview reveals the single .wb-pack-strip
+    const toggleBtn = container.querySelector<HTMLButtonElement>('[data-testid="toggle-deliverable-preview"]')!;
+    await act(async () => {
+      toggleBtn.click();
+    });
+    expect(container.querySelector('[data-testid="executive-deliverable-preview"]')).toBeNull();
+    expect(container.querySelector('.wb-pack-strip')).not.toBeNull();
     expect(container.textContent).toContain('1 free run');
     expect(container.textContent).not.toContain('1 free runs');
-    expect(container.textContent).toContain('Scan Next 1');
-    expect(container.querySelector('.wb-pack-strip')).not.toBeNull();
 
     // When user already holds credits, pack upgrade strip & button must stay gated off
     billingMock.mockReturnValue(makeBilling({ credits: 4 }));
@@ -319,10 +335,10 @@ describe('BT1: IntelligenceWorkbench renders accurate deferred counts, duplicate
     });
 
     expect(container.textContent).toContain('240 additional unique hosts deferred');
-    expect(container.textContent).toContain('24 free runs');
-    expect(container.textContent).not.toContain('25 free runs');
+    expect(container.textContent).toContain('24 more manual free rounds');
+    expect(container.textContent).not.toContain('25 more manual free rounds');
     expect(container.textContent).toContain('Finish all 250 unique domains in 1 paid run');
-    expect(container.textContent).toContain('Download free CSV (254 rows)');
+    expect(container.querySelector('.wb-pack-strip')).toBeNull();
 
     const batch251 = buildSyntheticBatch(251, 10, 2);
     await act(async () => {
@@ -344,8 +360,8 @@ describe('BT1: IntelligenceWorkbench renders accurate deferred counts, duplicate
     });
 
     expect(container.textContent).toContain('241 additional unique hosts deferred');
-    expect(container.textContent).toContain('25 free runs');
-    expect(container.textContent).not.toContain('26 free runs');
+    expect(container.textContent).toContain('25 more manual free rounds');
+    expect(container.textContent).not.toContain('26 more manual free rounds');
     expect(container.textContent).toContain('Resolve 250 of 251 unique domains in 1 paid run (1 remaining)');
     expect(container.textContent).not.toContain('Finish all');
     expect(container.textContent).not.toContain('all 251');

@@ -334,13 +334,13 @@ describe('P1-3 & P2-1: accurate 25-vs-1 pricing copy and 251-host remainder disc
   it('explicitly discloses 1 remaining for 251 unique domains across InputDock and Workbench copy', () => {
     const copy250 = formatPackLimitCopy(PACK_ROWS, FREE_ROWS, PACK_ROWS);
     expect(copy250).toContain('25 free runs');
-    expect(copy250).toContain('1 upload, 1 unified export');
-    expect(copy250).toContain('resolve all 250 unique domains in 1 paid run');
+    expect(copy250).toContain('Enrich all 250 unique accounts in 1 paid run');
+    expect(copy250).toContain('$29 once');
 
     const copy251 = formatPackLimitCopy(PACK_ROWS + 1, FREE_ROWS, PACK_ROWS);
     expect(copy251).toContain('26 free runs');
-    expect(copy251).toContain('1 upload, 1 unified export');
-    expect(copy251).toContain('resolve 250 unique domains in 1 paid run');
+    expect(copy251).toContain('1 upload');
+    expect(copy251).toContain('finishes 250 unique accounts in 1 paid run');
     expect(copy251).toContain('1 remaining');
     expect(copy251).not.toContain('all 250');
     expect(copy251).not.toContain('all 251');

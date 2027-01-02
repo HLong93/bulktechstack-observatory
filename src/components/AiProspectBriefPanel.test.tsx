@@ -398,25 +398,26 @@ describe('AiProspectBriefPanel regression suite (P0 PII & P1 retry/abort/stale-r
 
     const bridge = container.querySelector('[data-testid="ai-brief-pack-bridge"]')!;
     expect(bridge).not.toBeNull();
+    expect(bridge.textContent).toContain('vs. $2,400–$3,540/year tools · No subscription');
     expect(bridge.textContent).toContain('See a sample 250-row CSV & executive brief');
-    expect(bridge.textContent).toContain('After confirmation, open CSV Studio and reselect your file if needed.');
+    expect(bridge.textContent).toContain('Credits activate in this browser right after payment—no account needed.');
     expect(bridge.textContent).toContain(
-      'One payment — $29 USD before tax for 5 batches of up to 250 unique domains each (1,250 total). No subscription. Credits never expire.'
+      '$29 USD once (before tax) for 5 batches × 250 unique domains (1,250 total). No subscription. Credits never expire.'
     );
     expect(bridge.textContent).toContain(
       'Your CSV and CRM Account IDs stay in your browser. DNS providers only receive the domains you check.'
     );
     expect(bridge.textContent).toContain(
-      'No account required — pay $29 once via Waffo with optional backup email or recovery code.'
+      'Guest checkout — pay $29 once by card, no signup required (optional backup email or recovery code).'
     );
     expect(bridge.textContent).not.toMatch(/Sign in with Google/i);
     expect(bridge.textContent).toContain('Replace with your own CSV anytime — credits apply to your real lists.');
     expect(bridge.textContent).toContain('105 unique domains → 10 more manual free rounds vs. 1 paid batch credit (up to 250/run)');
-    expect(bridge.textContent).toContain('Review CSV Pack — $29 once (5 × 250 domains)');
+    expect(bridge.textContent).toContain('Finish all 105 accounts in 1 run — $29 once');
     expect(bridge.textContent).toContain('Scan the next 10 domains free');
 
     await act(async () => {
-      findButtonByText(bridge as HTMLElement, 'Review CSV Pack').click();
+      findButtonByText(bridge as HTMLElement, 'Finish all 105 accounts in 1 run').click();
       findButtonByText(bridge as HTMLElement, 'Scan the next 10 domains free').click();
     });
     expect(onViewPack).toHaveBeenCalledTimes(1);
@@ -434,7 +435,10 @@ describe('AiProspectBriefPanel regression suite (P0 PII & P1 retry/abort/stale-r
       );
     });
     expect(container.querySelector('[data-testid="ai-brief-pack-bridge"]')?.textContent).toContain(
-      'Check your account before continuing to Waffo.'
+      'Signed in — credits attach directly to your account.'
+    );
+    expect(container.querySelector('[data-testid="ai-brief-pack-bridge"]')?.textContent).toContain(
+      'Unlock 5 × 250-Domain Batches — $29 once'
     );
 
     // 3. Hidden when credits > 0, loading, returning, or not ready
